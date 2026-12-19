@@ -60,6 +60,7 @@ def train_model(model_name, x_train, y_train):
 
     pipeline = make_pipeline(model)
     pipeline.fit(x_train, y_train)
+    
     return pipeline
 
 def get_classification_report(pipeline, X_test, y_test):
