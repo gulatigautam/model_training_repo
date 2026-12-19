@@ -1,0 +1,41 @@
+steps:
+  # 1. Build the Docker image (explicitly targeting linux/amd64 for Cloud Run)
+  - id: 'build'
+    name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '--platform=linux/amd64'
+      - '-t'
+      - 'us-west1-docker.pkg.dev/project-f2b051c2-2faa-4f6a-8d5/cloud-run-source-deploy/bank-campaign-model'
+      - '.'
+
+  # 2. Run pytest inside the newly built container before pushing
+  - id: 'test'
+    name: 'us-west1-docker.pkg.dev/project-f2b051c2-2faa-4f6a-8d5/cloud-run-source-deploy/bank-campaign-model'
+    entrypoint: 'bash'
+    args:
+     - '-c'
+     - |
+      python -m pytest
+
+  # 3. Push the verified image to Artifact Registry
+  - id: 'push'
+    name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'us-west1-docker.pkg.dev/project-f2b051c2-2faa-4f6a-8d5/cloud-run-source-deploy/bank-campaign-model'
+
+  # 4. Clone repo
+  - id: 'clone'
+    name: 'gcr.io/cloud-builders/git'
+    args:
+      - 'clone'
+      - 'https://github.com/gulatigautam/model_training_repo.git'
+
+  # 5. copy file
+  - id: 'copy'
+    name: 'gcr.io/cloud-builders/gsutil'
+    args:
+      - 'cp'
+      - 'model_training_repo/bank_campaign_model_training.py'
+      - 'gs://us-west1-mlops-airflow-facb6bb3-bucket/dags'
